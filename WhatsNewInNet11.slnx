@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ClosedHierarchies/ClosedHierarchies.csproj" />
+    <Project Path="src/ExtensionIndexers/ExtensionIndexers.csproj" />
+    <Project Path="src/LabeledBreakContinue/LabeledBreakContinue.csproj" />
+    <Project Path="src/RuntimeAsync.Benchmarks/RuntimeAsync.Benchmarks.csproj" />
+    <Project Path="src/RuntimeAsync.Demo/RuntimeAsync.Demo.csproj" />
+    <Project Path="src/Unions/Unions.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,8 @@
+bin/
+obj/
+bin-runtime-async/
+obj-runtime-async/
+BenchmarkDotNet.Artifacts/
+.vs/
+*.user
+.bdn/

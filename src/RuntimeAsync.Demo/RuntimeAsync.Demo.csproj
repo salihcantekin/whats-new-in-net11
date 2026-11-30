@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Runtime async is a per-assembly compiler feature. Toggle it from the command line:
+         dotnet run -c Release                             -> classic compiler-generated state machines
+         dotnet run -c Release -p:UseRuntimeAsyncDemo=true -> runtime-native async (runtime-async=on)
+       Each mode gets its own obj/bin folder so switching never reuses a stale build. -->
+  <PropertyGroup Condition="'$(UseRuntimeAsyncDemo)' == 'true'">
+    <Features>runtime-async=on</Features>
+    <BaseIntermediateOutputPath>obj-runtime-async/</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-runtime-async/</BaseOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="obj/**;bin/**;obj-runtime-async/**;bin-runtime-async/**" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net10.0 is the "previous framework" baseline. net11.0 is run twice: with and without runtime async. -->
+    <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+    <TargetFramework />
+    <!-- Benchmarks must be built in Release. Optimize explicitly so BenchmarkDotNet's generated projects agree. -->
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <!-- Runtime async is a per-assembly compiler feature, so the "runtime async" benchmark job rebuilds this
+       project with /p:UseRuntimeAsyncBench=true (see Program.cs). It only applies to net11.0. -->
+  <PropertyGroup Condition="'$(UseRuntimeAsyncBench)' == 'true' And '$(TargetFramework)' == 'net11.0'">
+    <Features>runtime-async=on</Features>
+  </PropertyGroup>
+
+  <!-- BenchmarkDotNet 0.16 preview is the first version that recognizes .NET 11, but its generated async code
+       only runs on .NET 11. So the net10.0 host uses 0.15.8 (stable) and the net11.0 host uses 0.16 preview. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <PackageReference Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+  </ItemGroup>
+
+</Project>
