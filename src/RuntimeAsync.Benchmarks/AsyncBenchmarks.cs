@@ -3,11 +3,15 @@ using BenchmarkDotNet.Attributes;
 namespace RuntimeAsync.Benchmarks;
 
 /// <summary>
-/// The SAME async code measured three ways (see Program.cs for the job definitions):
-///   1. .NET 10, compiler-generated state machines   (the previous framework)
-///   2. .NET 11, compiler-generated state machines   (new runtime, feature off)
-///   3. .NET 11, runtime async                       (runtime-async=on)
-/// MemoryDiagnoser reports allocated bytes per operation; the Mean column is CPU/wall time per operation.
+/// The SAME async code measured with and without runtime async (see Program.cs for the job definitions):
+///   .NET 10 state machines (previous framework), .NET 11 state machines, .NET 11 runtime async.
+/// MemoryDiagnoser reports allocated bytes per operation; Mean is time per operation.
+///
+/// Every async method still gets a state machine when runtime async is off, whatever it awaits.
+/// What differs between scenarios is how much REAL work the awaited task does:
+///   * "Cached"  scenarios await Task.CompletedTask: a shared static, already completed. Best case, tests plumbing only.
+///   * "NewTask" scenarios await a freshly allocated, already completed task, like real code returning a new Task.
+///   * "Suspend" scenarios really suspend and resume on another thread.
 /// </summary>
 [MemoryDiagnoser]
 public class AsyncBenchmarks
@@ -15,55 +19,74 @@ public class AsyncBenchmarks
     // Depth of the async call chain. One value keeps the whole run to a few minutes.
     public int Depth { get; set; } = 10;
 
-    // ---- Scenario 1: chain of async calls where everything completes synchronously --------------------
-    // Typical of cached lookups, validation layers, middleware pipelines: lots of async methods,
-    // but no real suspension.
-    [Benchmark]
-    public Task<int> SyncCompletion_DeepChain() => CompletedChain(Depth);
+    // ---- Chains: Depth nested async calls ---------------------------------------------------------------
 
-    private static async Task<int> CompletedChain(int depth)
+    // Best case: the leaf awaits the cached, already-completed Task.CompletedTask.
+    [Benchmark]
+    public Task<int> Chain_Cached() => CachedChain(Depth);
+
+    private static async Task<int> CachedChain(int depth)
     {
-        if (depth == 0) return await CompletedLeaf();
-        return 1 + await CompletedChain(depth - 1);
+        if (depth == 0)
+        {
+            await Task.CompletedTask;
+            return 1;
+        }
+        return 1 + await CachedChain(depth - 1);
     }
 
-    private static async ValueTask<int> CompletedLeaf()
+    // Realistic: the leaf awaits a NEW task (allocated every call), already completed when awaited.
+    [Benchmark]
+    public Task<int> Chain_NewTask() => NewTaskChain(Depth);
+
+    private static async Task<int> NewTaskChain(int depth)
     {
-        await Task.CompletedTask;
-        return 1;
+        if (depth == 0)
+        {
+            var tcs = new TaskCompletionSource<int>();
+            tcs.SetResult(1);
+            return await tcs.Task;
+        }
+        return 1 + await NewTaskChain(depth - 1);
     }
 
-    // ---- Scenario 2: chain of async calls where the leaf really suspends -------------------------------
-    // Suspension at the bottom forces every frame up the chain to be suspended and resumed.
+    // Real suspension: the leaf yields to the thread pool, so every frame up the chain suspends and resumes.
     [Benchmark]
-    public Task<int> RealSuspension_DeepChain() => SuspendingChain(Depth);
+    public Task<int> Chain_Suspend() => SuspendChain(Depth);
 
-    private static async Task<int> SuspendingChain(int depth)
+    private static async Task<int> SuspendChain(int depth)
     {
         if (depth == 0)
         {
             await Task.Yield();
             return 1;
         }
-        return 1 + await SuspendingChain(depth - 1);
+        return 1 + await SuspendChain(depth - 1);
     }
 
-    // ---- Scenario 3: hot loop of small awaits ----------------------------------------------------------
-    // A single async method awaiting many already-completed ValueTasks, e.g. reading buffered data.
+    // ---- Hot loops: one async method awaiting 1,000 small tasks -------------------------------------------
+
     [Benchmark]
-    public async Task<int> HotLoop_ManySmallAwaits()
+    public async Task<int> Loop_Cached()
     {
         int sum = 0;
         for (int i = 0; i < 1_000; i++)
         {
-            sum += await Next(i);
+            await Task.CompletedTask;
+            sum += i & 1;
         }
         return sum;
     }
 
-    private static async ValueTask<int> Next(int i)
+    [Benchmark]
+    public async Task<int> Loop_NewTask()
     {
-        await Task.CompletedTask;
-        return i & 1;
+        int sum = 0;
+        for (int i = 0; i < 1_000; i++)
+        {
+            // Values above the small-integer cache, so every call allocates a new Task<int>.
+            sum += await Task.FromResult(i + 1_000) & 1;
+        }
+        return sum;
     }
 }

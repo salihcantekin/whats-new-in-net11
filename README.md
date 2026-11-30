@@ -32,13 +32,18 @@ Inside a chain of four nested async calls, `new StackTrace()` shows **17 frames*
 
 ### Benchmarks (BenchmarkDotNet)
 
-Three scenarios, each measured for time and allocated memory (`[MemoryDiagnoser]`):
+Five scenarios, each measured for time and allocated memory (`[MemoryDiagnoser]`). They differ in how much real work
+the awaited task does, because every async method gets a state machine without runtime async, whatever it awaits:
 
-1. `SyncCompletion_DeepChain`: 10 nested async calls that all complete synchronously.
-2. `RealSuspension_DeepChain`: 10 nested async calls whose leaf really suspends (`Task.Yield`).
-3. `HotLoop_ManySmallAwaits`: one method awaiting 1,000 already-completed `ValueTask`s.
+| Scenario | What it does |
+|---|---|
+| `Chain_Cached` | 10 nested async calls; the leaf awaits the shared, already-completed `Task.CompletedTask`. Best case, plumbing only. |
+| `Chain_NewTask` | Same chain, but the leaf awaits a **new** task (`TaskCompletionSource`) every call, like real code. |
+| `Chain_Suspend` | Same chain, but the leaf really suspends (`Task.Yield`), so every frame suspends and resumes. |
+| `Loop_Cached` | One method awaiting `Task.CompletedTask` 1,000 times. |
+| `Loop_NewTask` | One method awaiting `Task.FromResult(...)` 1,000 times, allocating a new task each time. |
 
-Run both commands (about 2.5 minutes together). Each uses short-run settings to keep it quick:
+Run both commands (about 4 minutes together). Each uses short-run settings to keep it quick:
 
 ```bash
 dotnet run -c Release --framework net11.0 --project src/RuntimeAsync.Benchmarks -- --filter "*"   # .NET 11: state machines vs runtime async
@@ -50,15 +55,22 @@ async code does not run on .NET 10, so the .NET 10 host uses BenchmarkDotNet 0.1
 
 #### Sample results (shared 4-core cloud VM, so treat as indicative only)
 
-Ratio is runtime async relative to .NET 11 with state machines (lower is better). Two separate runs agreed:
+Time per operation, same VM, same session. "SM" is compiler state machines; ratio is runtime async relative to .NET 11 SM.
 
-| Scenario | Time ratio | Allocated memory |
-|---|---|---|
-| Synchronous completion, deep chain | **0.43 - 0.44x** | 216 B -> 0 B |
-| Real suspension, deep chain | **0.45x** | about 1.2 KB -> 0.77 KB (0.65x) |
-| Hot loop of small awaits | **0.09 - 0.10x** | 72 B -> 0 B |
+| Scenario | .NET 10 SM | .NET 11 SM | .NET 11 runtime async | Ratio | Allocated (11 SM -> 11 RA) |
+|---|---|---|---|---|---|
+| `Chain_Cached` | 124 ns | 111 ns | 50 ns | 0.45 | 216 B -> 0 B |
+| `Chain_NewTask` | 149 ns | 159 ns | 85 ns | 0.54 | 288 B -> 96 B |
+| `Chain_Suspend` | 3,591 ns | 2,779 ns | 1,204 ns | 0.44 | 1,185 B -> 768 B |
+| `Loop_Cached` | 2,336 ns | 2,407 ns | 455 ns | 0.19 | 72 B -> 0 B |
+| `Loop_NewTask` | 12,446 ns | 11,527 ns | 543 ns | 0.05 | 72,072 B -> 0 B |
 
-Absolute times on that VM swung several-fold between runs, so run the benchmarks on your own machine for the numbers
-you show in the video. In the first run, .NET 10 and .NET 11 with state machines were close to each other
-(for example about 130 ns vs 115 ns for the synchronous chain), so the gains above come from runtime async rather than the
-new runtime alone.
+How to read this:
+
+- For **chains of async calls**, runtime async roughly halves the time and cuts allocations, with or without real suspension.
+- The **loop** results are the most dramatic, and also the least typical. .NET 11 recognizes `Task.CompletedTask` and
+  `Task.FromResult` as factories and folds them into the await path, so `Loop_NewTask` allocates nothing and the ratio is
+  extreme. Real I/O-bound code would not get a 20x gain; the chain scenarios are a fairer picture.
+- .NET 10 and .NET 11 with state machines are close to each other, so the gains come from runtime async rather than the new runtime alone.
+- This VM is noisy: an earlier run of the same code gave different absolute times and slightly different ratios.
+  Run the benchmarks on your own machine for the numbers you show in the video.
