@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="DemoConsole/DemoConsole.csproj" Id="518687a5-478c-4fd7-8e12-4193056bf393" />
     <Project Path="src/ClosedHierarchies/ClosedHierarchies.csproj" />
     <Project Path="src/ExtensionIndexers/ExtensionIndexers.csproj" />
     <Project Path="src/LabeledBreakContinue/LabeledBreakContinue.csproj" />

@@ -8,7 +8,7 @@ Requires the **.NET 11 SDK**. The benchmarks also need the **.NET 10 runtime** f
 | `src/Unions` | C# 15 union types (`union Pet(Cat, Dog, Bird);`), exhaustive `switch`, result-or-error, JSON | `dotnet run --project src/Unions` |
 | `src/ClosedHierarchies` | `closed` classes and exhaustive matching over a hierarchy | `dotnet run --project src/ClosedHierarchies` |
 | `src/LabeledBreakContinue` | `break label` / `continue label` instead of flags and `goto` | `dotnet run --project src/LabeledBreakContinue` |
-| `src/ExtensionIndexers` | Indexers declared in `extension(...)` blocks (get-only, get/set, multi-parameter) | `dotnet run --project src/ExtensionIndexers` |
+| `src/ExtensionIndexers` | Extension properties (C# 14) and indexers in `extension(...)` blocks (C# 15) | `dotnet run --project src/ExtensionIndexers` |
 | `src/RuntimeAsync.Demo` | Runtime async: live stack trace with and without it | see below |
 | `src/RuntimeAsync.Benchmarks` | BenchmarkDotNet: time and allocations with runtime async on and off | see below |
 

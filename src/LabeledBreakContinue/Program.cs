@@ -11,7 +11,8 @@ int[,] grid =
 
 Console.WriteLine("=== 1. continue outer: skip the rest of a row when blocked ===");
 
-outer: for (int row = 0; row < grid.GetLength(0); row++)
+outer:
+for (int row = 0; row < grid.GetLength(0); row++)
 {
     for (int col = 0; col < grid.GetLength(1); col++)
     {
@@ -29,7 +30,8 @@ Console.WriteLine();
 Console.WriteLine("=== 2. break search: stop BOTH loops when the goal is found ===");
 (int Row, int Col)? goal = null;
 
-search: for (int row = 0; row < grid.GetLength(0); row++)
+search:
+for (int row = 0; row < grid.GetLength(0); row++)
 {
     for (int col = 0; col < grid.GetLength(1); col++)
     {
@@ -50,12 +52,15 @@ for (int row = 0; row < grid.GetLength(0) && !found; row++)
 {
     for (int col = 0; col < grid.GetLength(1); col++)
     {
-        if (grid[row, col] == 2) 
-        { 
-            found = true; 
-            break; 
+        if (grid[row, col] == 2)
+        {
+            found = true;
+            break;
         }
     }
+
+    if (found)
+        break;
 }
 
 Console.WriteLine($"flag-based search found goal: {found}");
@@ -78,3 +83,12 @@ readLoop: foreach (var command in commands)
 }
 
 Console.WriteLine($"total before quit: {total}");
+
+
+
+int counter = 0;
+start:
+Console.WriteLine("Starting");
+
+if (counter++ < 10)
+    goto start;

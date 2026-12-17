@@ -19,8 +19,20 @@ var view = new MaskView(mask);
 view[0] = true; view[2] = true;
 Console.WriteLine($"after setting bits 0 and 2: {mask.Value} (binary {Convert.ToString(mask.Value, 2)})");
 
-public class BitMask(int value) { public int Value { get; set; } = value; }
-public class MaskView(BitMask mask) { public BitMask Mask { get; } = mask; }
+Console.WriteLine();
+Console.WriteLine("=== 4. Extension property on string ===");
+string sentence = "C# extension properties are convenient";
+Console.WriteLine($"word count = {sentence.WordCount}");
+
+public class BitMask(int value) 
+{ 
+    public int Value { get; set; } = value; 
+}
+
+public class MaskView(BitMask mask) 
+{
+    public BitMask Mask { get; } = mask; 
+}
 
 public static class Extensions
 {
@@ -47,5 +59,37 @@ public static class Extensions
             get => (view.Mask.Value & (1 << bit)) != 0;
             set => view.Mask.Value = value ? view.Mask.Value | (1 << bit) : view.Mask.Value & ~(1 << bit);
         }
+    }
+
+    extension(string text)
+    {
+        public static int GetWordCount() => 1;
+
+        public int WordCount =>
+            string.IsNullOrWhiteSpace(text)
+                ? 0
+                : text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+    }
+}
+
+//public class Test
+//{
+//    public int GetWordCount(this string text) => 1;
+
+//    public int Id { get; set; }
+//}
+
+public static class StringExtensions
+{
+    //public static int GetWordCount(this Test model) => 1;
+
+    public static int GetWordCount(this string text)
+    {
+        return 1;
+    }
+
+    public static int GetSpaceCount(this string text)
+    {
+        return 1;
     }
 }
