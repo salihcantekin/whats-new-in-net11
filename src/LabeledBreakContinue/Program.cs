@@ -10,8 +10,8 @@ int[,] grid =
 };
 
 Console.WriteLine("=== 1. continue outer: skip the rest of a row when blocked ===");
-outer:
-for (int row = 0; row < grid.GetLength(0); row++)
+
+outer: for (int row = 0; row < grid.GetLength(0); row++)
 {
     for (int col = 0; col < grid.GetLength(1); col++)
     {
@@ -21,14 +21,15 @@ for (int row = 0; row < grid.GetLength(0); row++)
             continue outer;
         }
     }
+
     Console.WriteLine($"row {row}: fully open");
 }
 
 Console.WriteLine();
 Console.WriteLine("=== 2. break search: stop BOTH loops when the goal is found ===");
 (int Row, int Col)? goal = null;
-search:
-for (int row = 0; row < grid.GetLength(0); row++)
+
+search: for (int row = 0; row < grid.GetLength(0); row++)
 {
     for (int col = 0; col < grid.GetLength(1); col++)
     {
@@ -44,21 +45,27 @@ Console.WriteLine(goal is { } g ? $"goal at row {g.Row}, column {g.Col}" : "no g
 Console.WriteLine();
 Console.WriteLine("=== 3. The old way, for comparison ===");
 bool found = false;
+
 for (int row = 0; row < grid.GetLength(0) && !found; row++)
 {
     for (int col = 0; col < grid.GetLength(1); col++)
     {
-        if (grid[row, col] == 2) { found = true; break; }
+        if (grid[row, col] == 2) 
+        { 
+            found = true; 
+            break; 
+        }
     }
 }
+
 Console.WriteLine($"flag-based search found goal: {found}");
 
 Console.WriteLine();
 Console.WriteLine("=== 4. Labeled break out of a switch inside a loop ===");
 string[] commands = ["add 1", "add 2", "quit", "add 3"];
 int total = 0;
-readLoop:
-foreach (var command in commands)
+
+readLoop: foreach (var command in commands)
 {
     switch (command.Split(' ')[0])
     {
@@ -69,4 +76,5 @@ foreach (var command in commands)
             break readLoop;  // labeled break leaves the foreach
     }
 }
+
 Console.WriteLine($"total before quit: {total}");

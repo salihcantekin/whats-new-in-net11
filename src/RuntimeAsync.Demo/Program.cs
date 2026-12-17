@@ -15,6 +15,7 @@ await OuterAsync();
 Console.WriteLine();
 Console.WriteLine("=== 2. Behavior is identical: suspension, results and exceptions ===");
 Console.WriteLine($"result = {await SumAsync(5)}");
+
 try
 {
     await ThrowAfterYieldAsync();
@@ -23,7 +24,9 @@ catch (InvalidOperationException ex)
 {
     Console.WriteLine($"caught: {ex.Message}");
     Console.WriteLine("exception stack trace (same shape with or without runtime async):");
-    foreach (var line in ex.StackTrace!.Split('\n').Take(4)) Console.WriteLine("  " + line.Trim());
+
+    foreach (var line in ex.StackTrace!.Split('\n').Take(4)) 
+        Console.WriteLine("  " + line.Trim());
 }
 
 static async Task OuterAsync()
@@ -44,11 +47,13 @@ static async Task InnerAsync()
     var trace = new StackTrace(fNeedFileInfo: false);
     var frames = trace.GetFrames();
     Console.WriteLine($"frames captured inside InnerAsync: {frames.Length}");
+
     foreach (var frame in frames)
     {
         var m = frame.GetMethod();
         Console.WriteLine($"  at {m?.DeclaringType?.Name}.{m?.Name}");
     }
+
     Console.WriteLine("(With state machines you see AsyncMethodBuilderCore.Start / MoveNext frames; with runtime async you see the real call chain.)");
 }
 
@@ -60,6 +65,7 @@ static async Task<int> SumAsync(int n)
         await Task.Yield();
         total += i;
     }
+
     return total;
 }
 
@@ -76,5 +82,7 @@ static bool IsRuntimeAsyncOn()
     var method = typeof(Program).Assembly.GetTypes()
         .SelectMany(t => t.GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public))
         .First(m => m.Name.Contains("SumAsync"));
-    return method.GetCustomAttribute<System.Runtime.CompilerServices.AsyncStateMachineAttribute>() is null;
+    
+    bool hasAttribute = method.GetCustomAttribute<System.Runtime.CompilerServices.AsyncStateMachineAttribute>() is not null;
+    return hasAttribute;
 }

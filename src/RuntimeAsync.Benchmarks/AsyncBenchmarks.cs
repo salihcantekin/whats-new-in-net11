@@ -2,17 +2,29 @@ using BenchmarkDotNet.Attributes;
 
 namespace RuntimeAsync.Benchmarks;
 
-/// <summary>
-/// The SAME async code measured with and without runtime async (see Program.cs for the job definitions):
-///   .NET 10 state machines (previous framework), .NET 11 state machines, .NET 11 runtime async.
-/// MemoryDiagnoser reports allocated bytes per operation; Mean is time per operation.
-///
-/// Every async method still gets a state machine when runtime async is off, whatever it awaits.
-/// What differs between scenarios is how much REAL work the awaited task does:
-///   * "Cached"  scenarios await Task.CompletedTask: a shared static, already completed. Best case, tests plumbing only.
-///   * "NewTask" scenarios await a freshly allocated, already completed task, like real code returning a new Task.
-///   * "Suspend" scenarios really suspend and resume on another thread.
-/// </summary>
+/* Results
+ 
+
+| Method        | Job                | Mean        | Ratio | Allocated | Alloc Ratio |
+|-------------- |------------------- |------------:|------:|----------:|------------:|
+| Chain_Cached  | NET11-RuntimeAsync |    32.81 ns |  0.50 |         - |        0.00 |
+| Chain_Cached  | NET11-StateMachine |    65.44 ns |  1.00 |     216 B |        1.00 |
+|               |                    |             |       |           |             |
+| Chain_NewTask | NET11-RuntimeAsync |    38.97 ns |  0.51 |      96 B |        0.33 |
+| Chain_NewTask | NET11-StateMachine |    76.42 ns |  1.00 |     288 B |        1.00 |
+|               |                    |             |       |           |             |
+| Chain_Suspend | NET11-RuntimeAsync |   297.86 ns |  0.30 |     768 B |        0.66 |
+| Chain_Suspend | NET11-StateMachine |   989.78 ns |  1.00 |    1171 B |        1.00 |
+|               |                    |             |       |           |             |
+| Loop_Cached   | NET11-RuntimeAsync |   202.07 ns |  0.14 |         - |        0.00 |
+| Loop_Cached   | NET11-StateMachine | 1,418.10 ns |  1.00 |      72 B |        1.00 |
+|               |                    |             |       |           |             |
+| Loop_NewTask  | NET11-RuntimeAsync |   203.02 ns |  0.05 |         - |        0.00 |
+| Loop_NewTask  | NET11-StateMachine | 4,564.20 ns |  1.00 |   72072 B |        1.00 |
+
+ 
+ */
+
 [MemoryDiagnoser]
 public class AsyncBenchmarks
 {
@@ -32,6 +44,7 @@ public class AsyncBenchmarks
             await Task.CompletedTask;
             return 1;
         }
+
         return 1 + await CachedChain(depth - 1);
     }
 
@@ -47,6 +60,7 @@ public class AsyncBenchmarks
             tcs.SetResult(1);
             return await tcs.Task;
         }
+
         return 1 + await NewTaskChain(depth - 1);
     }
 
@@ -61,6 +75,7 @@ public class AsyncBenchmarks
             await Task.Yield();
             return 1;
         }
+
         return 1 + await SuspendChain(depth - 1);
     }
 
@@ -75,6 +90,7 @@ public class AsyncBenchmarks
             await Task.CompletedTask;
             sum += i & 1;
         }
+
         return sum;
     }
 
@@ -87,6 +103,7 @@ public class AsyncBenchmarks
             // Values above the small-integer cache, so every call allocates a new Task<int>.
             sum += await Task.FromResult(i + 1_000) & 1;
         }
+
         return sum;
     }
 }
